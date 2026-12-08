@@ -29,7 +29,8 @@ jobs:
       - name: Install distribution Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
           blender --version
+          blender --background --factory-startup --python-exit-code 1 --python-expr 'import numpy; print(numpy.__version__)'
       - name: Synthetic surface and GLB integration
         run: blender --background --factory-startup --python-exit-code 1 --python scripts/test_blender_surface.py
