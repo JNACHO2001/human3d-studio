@@ -1,0 +1,11 @@
+# Local builds and private inputs
+__pycache__/
+*.py[cod]
+.venv/
+artifacts/
+local-data/
+*.blend1
+.env
+.env.*
+!.env.example
+node_modules/

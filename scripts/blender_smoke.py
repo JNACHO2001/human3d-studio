@@ -4,8 +4,8 @@ import bpy
 
 
 def main():
-    if bpy.app.version < (5, 0, 0):
-        raise RuntimeError('Blender >=5.0 required for planned MPFB bridge')
+    if bpy.app.version < (4, 2, 0):
+        raise RuntimeError('Blender >=4.2 required for MPFB2; MCP bridge requires a separate >=5.0 check')
     addons = list(bpy.context.preferences.addons.keys())
     mpfb = [name for name in addons if name.split('.')[-1] == 'mpfb']
     if not mpfb:

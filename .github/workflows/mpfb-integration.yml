@@ -1,0 +1,67 @@
+name: MPFB human integration
+on:
+  workflow_dispatch:
+  push:
+    branches: ["phase-1/**"]
+    paths: ["scripts/install_mpfb_ci.sh", ".github/workflows/mpfb-integration.yml", "src/**", "scripts/generate_human.py", "scripts/export_human_glb.py", "scripts/blender_smoke.py", "scripts/validate_glb.cjs", "scripts/render_preview.py"]
+permissions:
+  contents: read
+jobs:
+  human:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure isolated Blender environment
+        run: echo "BLENDER_USER_RESOURCES=$RUNNER_TEMP/blender-user" >> "$GITHUB_ENV"
+      - name: Install official Blender 4.5 LTS test baseline
+        run: |
+          set -euo pipefail
+          version=4.5.3
+          archive="blender-$version-linux-x64.tar.xz"
+          base=https://download.blender.org/release/Blender4.5
+          cd "$RUNNER_TEMP"
+          curl --fail --location --retry 3 -O "$base/$archive"
+          curl --fail --location --retry 3 -O "$base/blender-$version.sha256"
+          grep -E "[[:space:]]\*?$archive$" "blender-$version.sha256" | sha256sum --check
+          tar -xf "$archive"
+          echo "$RUNNER_TEMP/blender-$version-linux-x64" >> "$GITHUB_PATH"
+      - name: Install pinned MPFB source
+        run: bash scripts/install_mpfb_ci.sh
+      - name: Generate and export human variants
+        run: |
+          set -euo pipefail
+          for variant in neutral lean muscular robust; do
+            case "$variant" in
+              neutral) volume=0.5; muscle=0.5 ;;
+              lean) volume=0.2; muscle=0.3 ;;
+              muscular) volume=0.5; muscle=0.85 ;;
+              robust) volume=0.8; muscle=0.4 ;;
+            esac
+            blender --background --python-exit-code 1 --python scripts/generate_human.py -- --output "artifacts/$variant.blend" --volume "$volume" --muscle "$muscle"
+            blender --background "artifacts/$variant.blend" --python-exit-code 1 --python scripts/export_human_glb.py -- --output "artifacts/$variant.glb"
+          done
+      - name: Validate GLB with Khronos
+        run: |
+          npm install --no-save --ignore-scripts gltf-validator@2.0.0-dev.3.10
+          node scripts/validate_glb.cjs artifacts
+      - name: Install headless graphics dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libegl-mesa0 libgl1-mesa-dri libgl1 libglx-mesa0
+      - name: Render exported models
+        if: success()
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          EGL_PLATFORM: surfaceless
+        run: |
+          set -euo pipefail
+          for model in artifacts/*.glb; do
+            blender --background --factory-startup --python-exit-code 1 --python scripts/render_preview.py -- --input "$model" --output artifacts/previews
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: human-variants
+          path: artifacts/
+          if-no-files-found: error
