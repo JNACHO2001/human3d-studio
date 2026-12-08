@@ -1,0 +1,35 @@
+name: Human3D checks
+on:
+  push:
+    branches: [main, "phase-*/**"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  python:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        python: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m compileall -q src scripts tests
+      - run: python -m unittest discover -s tests -v
+        env:
+          PYTHONPATH: src
+  blender-synthetic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install distribution Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --version
+      - name: Synthetic surface and GLB integration
+        run: blender --background --factory-startup --python-exit-code 1 --python scripts/test_blender_surface.py
