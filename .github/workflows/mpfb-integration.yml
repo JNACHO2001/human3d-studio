@@ -10,10 +10,10 @@ jobs:
   human:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    env:
-      BLENDER_USER_RESOURCES: ${{ runner.temp }}/blender-user
     steps:
       - uses: actions/checkout@v4
+      - name: Configure isolated Blender environment
+        run: echo "BLENDER_USER_RESOURCES=$RUNNER_TEMP/blender-user" >> "$GITHUB_ENV"
       - name: Install official Blender 4.5 LTS test baseline
         run: |
           set -euo pipefail
