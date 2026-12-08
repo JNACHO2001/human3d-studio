@@ -1,0 +1,3 @@
+# Continuous integration
+
+The workflow runs pure Python tests on Python 3.10 and 3.12, compiles source, and uses Ubuntu's Blender package for an asset-free synthetic surface/morph/GLB smoke test. Distribution Blender is not the approved production baseline; its version is logged. It does not test MPFB2, physical dimensions, real anatomy, or full glTF conformance. The real integration gate requires a pinned supported Blender release and verified MPFB installation and assets. Actions use major-version tags provisionally; pin reviewed action SHAs before release. No network access to GitHub and no Blender/bpy in the current local execution environment. Results must be read from Actions before claiming success.
