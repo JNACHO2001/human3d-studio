@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["phase-1/**"]
-    paths: ["scripts/install_mpfb_ci.sh", ".github/workflows/mpfb-integration.yml", "src/**", "scripts/generate_human.py", "scripts/export_human_glb.py"]
+    paths: ["scripts/install_mpfb_ci.sh", ".github/workflows/mpfb-integration.yml", "src/**", "scripts/generate_human.py", "scripts/export_human_glb.py", "scripts/blender_smoke.py"]
 permissions:
   contents: read
 jobs:
@@ -23,7 +23,7 @@ jobs:
           cd "$RUNNER_TEMP"
           curl --fail --location --retry 3 -O "$base/$archive"
           curl --fail --location --retry 3 -O "$base/blender-$version.sha256"
-          grep " $archive$" "blender-$version.sha256" | sha256sum --check
+          grep -E "[[:space:]]\*?$archive$" "blender-$version.sha256" | sha256sum --check
           tar -xf "$archive"
           echo "$RUNNER_TEMP/blender-$version-linux-x64" >> "$GITHUB_PATH"
       - name: Install pinned MPFB source
