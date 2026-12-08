@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["phase-1/**"]
-    paths: ["scripts/install_mpfb_ci.sh", ".github/workflows/mpfb-integration.yml", "src/**", "scripts/generate_human.py", "scripts/export_human_glb.py", "scripts/blender_smoke.py"]
+    paths: ["scripts/install_mpfb_ci.sh", ".github/workflows/mpfb-integration.yml", "src/**", "scripts/generate_human.py", "scripts/export_human_glb.py", "scripts/blender_smoke.py", "scripts/validate_glb.cjs", "scripts/render_preview.py"]
 permissions:
   contents: read
 jobs:
@@ -41,7 +41,18 @@ jobs:
             blender --background --python-exit-code 1 --python scripts/generate_human.py -- --output "artifacts/$variant.blend" --volume "$volume" --muscle "$muscle"
             blender --background "artifacts/$variant.blend" --python-exit-code 1 --python scripts/export_human_glb.py -- --output "artifacts/$variant.glb"
           done
+      - name: Validate GLB with Khronos
+        run: |
+          npm install --no-save --ignore-scripts gltf-validator@2.0.0-dev.3.10
+          node scripts/validate_glb.cjs artifacts
+      - name: Render exported models
+        if: success()
+        run: |
+          for model in artifacts/*.glb; do
+            blender --background --factory-startup --python-exit-code 1 --python scripts/render_preview.py -- --input "$model" --output artifacts/previews
+          done
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: human-variants
           path: artifacts/
