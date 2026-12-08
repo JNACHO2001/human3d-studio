@@ -45,9 +45,17 @@ jobs:
         run: |
           npm install --no-save --ignore-scripts gltf-validator@2.0.0-dev.3.10
           node scripts/validate_glb.cjs artifacts
+      - name: Install headless graphics dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libegl-mesa0 libgl1-mesa-dri libgl1 libglx-mesa0
       - name: Render exported models
         if: success()
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          EGL_PLATFORM: surfaceless
         run: |
+          set -euo pipefail
           for model in artifacts/*.glb; do
             blender --background --factory-startup --python-exit-code 1 --python scripts/render_preview.py -- --input "$model" --output artifacts/previews
           done
